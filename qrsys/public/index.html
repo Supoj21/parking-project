@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Smart Parking Scan</title>
+
+<script src="https://unpkg.com/html5-qrcode"></script>
+
+<style>
+
+body{
+font-family:Arial;
+text-align:center;
+background:#f2f2f2;
+}
+
+h1{
+margin-top:30px;
+}
+
+#reader{
+width:320px;
+margin:auto;
+}
+
+#result{
+margin-top:25px;
+font-size:22px;
+font-weight:bold;
+}
+
+#carid{
+font-size:18px;
+color:blue;
+}
+
+</style>
+
+</head>
+
+<body>
+
+<h1>🚗 Smart Parking</h1>
+
+<div id="reader"></div>
+
+<div id="result">📷 กรุณาสแกน QR Code</div>
+
+<div id="carid"></div>
+
+<script>
+
+let scanner;
+
+function onScanSuccess(decodedText){
+
+    // หยุดสแกนก่อน
+    scanner.clear();
+
+    // แสดงว่าอ่าน QR ได้แล้ว
+    document.getElementById("result").innerHTML = "✅ สแกนสำเร็จ";
+    document.getElementById("carid").innerHTML = "รหัสรถ: "+decodedText;
+
+    // ดีเลย์ก่อนส่ง server
+    setTimeout(()=>{
+
+        document.getElementById("result").innerHTML =
+        "⏳ กำลังตรวจสอบ...";
+
+        fetch("/scan",{
+            method:"POST",
+            headers:{
+                "Content-Type":"application/json"
+            },
+            body:JSON.stringify({
+                id:decodedText
+            })
+        })
+        .then(res=>res.json())
+        .then(data=>{
+
+            if(data.status=="enter"){
+
+                document.getElementById("result").innerHTML =
+                "🚧 ประตูเปิด รถเข้า";
+
+            }else{
+
+                document.getElementById("result").innerHTML =
+                "💰 ค่าจอด "+data.price+" บาท<br>🚧 ประตูเปิด";
+
+            }
+
+            // เริ่มสแกนใหม่หลัง 4 วินาที
+            setTimeout(startScanner,4000)
+
+        })
+
+    },1500)
+
+}
+
+function startScanner(){
+
+    document.getElementById("result").innerHTML =
+    "📷 พร้อมสแกน QR Code";
+
+    document.getElementById("carid").innerHTML = "";
+
+    scanner = new Html5QrcodeScanner(
+        "reader",
+        {
+            fps:10,
+            qrbox:250
+        }
+    )
+
+    scanner.render(onScanSuccess)
+}
+
+startScanner()
+
+</script>
+
+</body>
+</html>
